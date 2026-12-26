@@ -49,6 +49,7 @@ def post_sale(sale):
             remaining -= allocated
 
         stock.quantity -= line.quantity
+        stock._allow_stock_update = True
         stock.save(update_fields=["quantity", "updated_at"])
         StockMovement.objects.create(
             variant=line.variant,

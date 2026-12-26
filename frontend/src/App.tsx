@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import { api, getCollection } from "./api";
 import CatalogueScreen from "./pages/CatalogueScreen";
+import PurchasingScreen from "./pages/PurchasingScreen";
+import WarehouseScreen from "./pages/WarehouseScreen";
 
 type Session = {
   authenticated: boolean;
@@ -183,6 +185,10 @@ function ErpShell({ session, onLogout }: { session: Session; onLogout: () => voi
           {error && <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
           {active === "Dashboard" ? <Dashboard loading={loading} categories={categories} /> : active === "Plant Catalogue" || active === "Other Products" ? (
             <CatalogueScreen />
+          ) : active === "Purchases" ? (
+            <PurchasingScreen />
+          ) : active === "Warehouse" ? (
+            <WarehouseScreen />
           ) : (
             <section className="rounded-lg border bg-white p-6">
               <h1 className="text-xl font-semibold">{active}</h1>

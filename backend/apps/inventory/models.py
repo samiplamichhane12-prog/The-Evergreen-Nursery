@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
 
@@ -66,12 +67,22 @@ class StockRecord(models.Model):
     )
     updated_at = models.DateTimeField(auto_now=True)
 
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous = type(self).objects.only("quantity").get(pk=self.pk).quantity
+            if previous != self.quantity and not getattr(self, "_allow_stock_update", False):
+                raise ValidationError("Stock quantity changes require an associated stock movement.")
+        super().save(*args, **kwargs)
+
 
 class PurchaseBatch(models.Model):
     variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT, related_name="purchase_batches")
     quantity_original = models.DecimalField(max_digits=16, decimal_places=3)
     quantity_remaining = models.DecimalField(max_digits=16, decimal_places=3)
     unit_cost = models.DecimalField(max_digits=16, decimal_places=4)
+    landed_unit_cost = models.DecimalField(max_digits=16, decimal_places=4, default=Decimal("0"))
+    supplier_name = models.CharField(max_length=200, blank=True)
+    purchase_bill = models.CharField(max_length=100, blank=True)
     purchased_at = models.DateTimeField()
     reference = models.CharField(max_length=100)
 
@@ -105,3 +116,31 @@ class StockMovement(models.Model):
 
     class Meta:
         ordering = ["-occurred_at", "-id"]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError("Stock movements are immutable.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Stock movements cannot be deleted.")
+
+
+class OpeningStock(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        POSTED = "posted", "Posted"
+
+    date = models.DateField()
+    reference = models.CharField(max_length=100, unique=True)
+    notes = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class OpeningStockLine(models.Model):
+    opening_stock = models.ForeignKey(OpeningStock, on_delete=models.PROTECT, related_name="lines")
+    variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT)
+    quantity = models.DecimalField(max_digits=16, decimal_places=3)
+    unit_cost = models.DecimalField(max_digits=16, decimal_places=4)

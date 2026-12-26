@@ -6,7 +6,7 @@ from django.test import TestCase
 
 from apps.inventory.models import Category, Product, ProductVariant
 from .models import Purchase, PurchaseLine, Supplier
-from .services import post_purchase
+from .services import post_purchase, record_purchase_payment
 
 
 class PurchasePostingTests(TestCase):
@@ -28,6 +28,20 @@ class PurchasePostingTests(TestCase):
         self.variant.stock.refresh_from_db()
         self.assertEqual(purchase.status, Purchase.Status.POSTED)
         self.assertEqual(purchase.total, Decimal("250.00"))
+        self.assertEqual(purchase.remaining_payable, Decimal("250.00"))
         self.assertEqual(self.variant.stock.quantity, Decimal("10.000"))
         batch = self.variant.purchase_batches.get()
         self.assertEqual(batch.quantity_remaining, Decimal("10.000"))
+        self.assertEqual(batch.landed_unit_cost, Decimal("25.0000"))
+
+    def test_partial_payment_updates_remaining_payable(self):
+        purchase = Purchase.objects.create(
+            number="PO-PAY-1", supplier=self.supplier, date=date(2026, 1, 1),
+            created_by=self.user,
+        )
+        PurchaseLine.objects.create(purchase=purchase, variant=self.variant, quantity=Decimal("2"), unit_cost=Decimal("25"))
+        post_purchase(purchase)
+        record_purchase_payment(purchase, date=date(2026, 1, 2), amount=Decimal("20"), user=self.user)
+        purchase.refresh_from_db()
+        self.assertEqual(purchase.amount_paid, Decimal("20.00"))
+        self.assertEqual(purchase.remaining_payable, Decimal("30.00"))

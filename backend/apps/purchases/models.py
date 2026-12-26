@@ -10,6 +10,7 @@ class Supplier(models.Model):
     phone = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
     address = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
     tax_number = models.CharField(max_length=50, blank=True)
     opening_payable = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     is_active = models.BooleanField(default=True)
@@ -34,7 +35,13 @@ class Purchase(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     subtotal = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     tax = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    additional_expenses = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    allocated_labour = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    transportation = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    discount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     total = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    amount_paid = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    remaining_payable = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     notes = models.CharField(max_length=255, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -52,3 +59,13 @@ class PurchaseLine(models.Model):
             models.CheckConstraint(check=models.Q(quantity__gt=0), name="purchase_line_quantity_positive"),
             models.CheckConstraint(check=models.Q(unit_cost__gte=0), name="purchase_line_cost_nonnegative"),
         ]
+
+
+class PurchasePayment(models.Model):
+    purchase = models.ForeignKey(Purchase, on_delete=models.PROTECT, related_name="payments")
+    date = models.DateField()
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    reference = models.CharField(max_length=100, blank=True)
+    notes = models.CharField(max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
