@@ -22,6 +22,7 @@ import { api, getCollection } from "./api";
 import CatalogueScreen from "./pages/CatalogueScreen";
 import PurchasingScreen from "./pages/PurchasingScreen";
 import WarehouseScreen from "./pages/WarehouseScreen";
+import PosScreen from "./pages/PosScreen";
 
 type Session = {
   authenticated: boolean;
@@ -189,6 +190,8 @@ function ErpShell({ session, onLogout }: { session: Session; onLogout: () => voi
             <PurchasingScreen />
           ) : active === "Warehouse" ? (
             <WarehouseScreen />
+          ) : active === "Sales / POS" ? (
+            <PosScreen />
           ) : (
             <section className="rounded-lg border bg-white p-6">
               <h1 className="text-xl font-semibold">{active}</h1>

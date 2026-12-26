@@ -9,6 +9,7 @@ class Customer(models.Model):
     phone = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
     address = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
     tax_number = models.CharField(max_length=50, blank=True)
     opening_receivable = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     is_active = models.BooleanField(default=True)
@@ -30,6 +31,15 @@ class Sale(models.Model):
     customer = models.ForeignKey(Customer, null=True, blank=True, on_delete=models.PROTECT, related_name="sales")
     date = models.DateField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+    gross_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    item_discount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    bill_discount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    discount_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    discount_percentage = models.DecimalField(max_digits=8, decimal_places=4, default=Decimal("0"))
+    net_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    cogs = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    gross_profit = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    profit_margin = models.DecimalField(max_digits=8, decimal_places=4, default=Decimal("0"))
     subtotal = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     tax = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     total = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
@@ -43,6 +53,7 @@ class SaleLine(models.Model):
     variant = models.ForeignKey("inventory.ProductVariant", on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=16, decimal_places=3)
     unit_price = models.DecimalField(max_digits=18, decimal_places=4)
+    discount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     tax = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
 
     class Meta:
@@ -57,3 +68,18 @@ class FIFOAllocation(models.Model):
     batch = models.ForeignKey("inventory.PurchaseBatch", on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=16, decimal_places=3)
     unit_cost = models.DecimalField(max_digits=16, decimal_places=4)
+
+
+class SalePayment(models.Model):
+    class Method(models.TextChoices):
+        CASH = "cash", "Cash"
+        BANK = "bank", "Bank"
+        DIGITAL = "digital", "Digital"
+        CREDIT = "credit", "Credit"
+
+    sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="payments")
+    method = models.CharField(max_length=20, choices=Method.choices)
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    reference = models.CharField(max_length=100, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)

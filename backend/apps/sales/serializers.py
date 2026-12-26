@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Customer, Sale, SaleLine
+from .models import Customer, Sale, SaleLine, SalePayment
 
 
 class CustomerSerializer(serializers.ModelSerializer):
@@ -12,7 +12,7 @@ class CustomerSerializer(serializers.ModelSerializer):
 class SaleLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = SaleLine
-        fields = ["id", "variant", "quantity", "unit_price", "tax"]
+        fields = ["id", "variant", "quantity", "unit_price", "discount", "tax"]
 
 
 class SaleSerializer(serializers.ModelSerializer):
@@ -20,8 +20,15 @@ class SaleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Sale
-        fields = ["id", "number", "customer", "date", "status", "subtotal", "tax", "total", "notes", "created_by", "lines"]
-        read_only_fields = ["status", "subtotal", "tax", "total", "created_by"]
+        fields = [
+            "id", "number", "customer", "date", "status", "gross_amount", "item_discount", "bill_discount",
+            "discount_amount", "discount_percentage", "net_amount", "cogs", "gross_profit", "profit_margin",
+            "subtotal", "tax", "total", "notes", "created_by", "lines",
+        ]
+        read_only_fields = [
+            "status", "gross_amount", "item_discount", "discount_amount", "discount_percentage", "net_amount",
+            "cogs", "gross_profit", "profit_margin", "subtotal", "tax", "total", "created_by",
+        ]
 
     def create(self, validated_data):
         lines = validated_data.pop("lines")

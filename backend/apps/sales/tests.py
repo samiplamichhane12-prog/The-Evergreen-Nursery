@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from apps.accounting.models import JournalEntry
+from rest_framework.exceptions import ValidationError
 
 from apps.inventory.models import Category, Product, ProductVariant
 from apps.purchases.models import Purchase, PurchaseLine, Supplier
@@ -34,3 +36,27 @@ class SalePostingTests(TestCase):
         allocation = line.fifo_allocations.get()
         self.assertEqual(allocation.quantity, Decimal("4.000"))
         self.assertEqual(allocation.unit_cost, Decimal("25.0000"))
+
+    def test_discounts_profit_and_accounting_are_posted(self):
+        sale = Sale.objects.create(number="SO-CALC-1", date=date(2026, 1, 2), bill_discount=Decimal("10"), created_by=self.user)
+        SaleLine.objects.create(
+            sale=sale,
+            variant=self.variant,
+            quantity=Decimal("4"),
+            unit_price=Decimal("40"),
+            discount=Decimal("10"),
+        )
+        post_sale(sale, [{"method": "cash", "amount": "140"}])
+        sale.refresh_from_db()
+        self.assertEqual(sale.gross_amount, Decimal("160.00"))
+        self.assertEqual(sale.discount_amount, Decimal("20.00"))
+        self.assertEqual(sale.net_amount, Decimal("140.00"))
+        self.assertEqual(sale.cogs, Decimal("100.00"))
+        self.assertEqual(sale.gross_profit, Decimal("40.00"))
+        self.assertEqual(JournalEntry.objects.filter(source_type="Sale", source_id=str(sale.id)).count(), 2)
+
+    def test_unavailable_stock_is_rejected(self):
+        sale = Sale.objects.create(number="SO-NOSTOCK-1", date=date(2026, 1, 2), created_by=self.user)
+        SaleLine.objects.create(sale=sale, variant=self.variant, quantity=Decimal("11"), unit_price=Decimal("40"))
+        with self.assertRaises(ValidationError):
+            post_sale(sale)
