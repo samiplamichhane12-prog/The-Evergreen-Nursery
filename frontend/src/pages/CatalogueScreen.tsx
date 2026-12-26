@@ -6,7 +6,7 @@ import { toast } from "../components/Toast";
 type Category = { id: number; name: string; description: string; is_active: boolean };
 type Variant = { id?: number; sku: string; name: string; plant_variety?: string; size?: string; color?: string; gradient_stops?: { value: string; position: number }[]; attributes?: Record<string, unknown>; is_active?: boolean };
 type Product = { id: number; name: string; sku: string; category: number; description: string; image: string; is_active: boolean; variants: Variant[] };
-type Attribute = { id: number; name: string; code: string; attribute_type: string; allow_custom_options: boolean; is_active: boolean };
+type Attribute = { id: number; name: string; code: string; attribute_type: string; allow_custom_options: boolean; is_active: boolean; options: { id: number; label: string; value: string; is_active: boolean }[] };
 
 export default function CatalogueScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -97,7 +97,22 @@ export default function CatalogueScreen() {
             <button className="rounded border px-3 py-2">Add</button>
           </form>
           <div className="mt-3 flex flex-wrap gap-2">
-            {categories.map((category) => <span key={category.id} className="rounded-full bg-evergreen-50 px-3 py-1 text-xs text-evergreen-900">{category.name}</span>)}
+            {categories.map((category) => (
+              <span key={category.id} className={`flex items-center gap-2 rounded-full bg-evergreen-50 px-3 py-1 text-xs text-evergreen-900 ${category.is_active ? "" : "opacity-50"}`}>
+                {category.name}
+                <button type="button" onClick={async () => {
+                  const name = window.prompt("Category name", category.name);
+                  if (name?.trim()) {
+                    await api.patch(`/categories/${category.id}/`, { name: name.trim() });
+                    await load();
+                  }
+                }}>Edit</button>
+                <button type="button" onClick={async () => {
+                  await api.patch(`/categories/${category.id}/`, { is_active: !category.is_active });
+                  await load();
+                }}>{category.is_active ? "Deactivate" : "Activate"}</button>
+              </span>
+            ))}
           </div>
         </div>
         <div>
@@ -126,6 +141,22 @@ export default function CatalogueScreen() {
                   await api.patch(`/catalogue/attributes/${attribute.id}/`, { is_active: !attribute.is_active });
                   await load();
                 }}>{attribute.is_active ? "Deactivate" : "Activate"}</button>
+                {attribute.options?.map((option) => (
+                  <span key={option.id} className="ml-2 rounded bg-slate-100 px-2">
+                    {option.label}
+                    <button type="button" onClick={async () => {
+                      const label = window.prompt("Option label", option.label);
+                      if (label?.trim()) {
+                        await api.patch(`/catalogue/options/${option.id}/`, { label: label.trim() });
+                        await load();
+                      }
+                    }}> Edit</button>
+                    <button type="button" onClick={async () => {
+                      await api.patch(`/catalogue/options/${option.id}/`, { is_active: !option.is_active });
+                      await load();
+                    }}> {option.is_active ? "Off" : "On"}</button>
+                  </span>
+                ))}
               </span>
             ))}
             {attributes.length === 0 && <p className="text-sm text-slate-500">No attributes configured.</p>}
@@ -143,7 +174,23 @@ export default function CatalogueScreen() {
             <thead className="bg-slate-50 text-left"><tr><th className="px-4 py-3">Product</th><th>SKU</th><th>Category</th><th>Variants</th><th>Status</th></tr></thead>
             <tbody>{filtered.map((product) => (
               <tr key={product.id} className="border-t">
-                <td className="px-4 py-3 font-medium">{product.name}</td><td>{product.sku}</td><td>{categories.find((category) => category.id === product.category)?.name || "—"}</td><td>{product.variants.map((variant) => variant.sku).join(", ")}</td><td>{product.is_active ? "Active" : "Inactive"}</td>
+                <td className="px-4 py-3 font-medium">{product.name}</td><td>{product.sku}</td><td>{categories.find((category) => category.id === product.category)?.name || "—"}</td><td>{product.variants.map((variant) => variant.sku).join(", ")}</td>
+                <td>
+                  <div className="flex items-center gap-2">
+                    <span>{product.is_active ? "Active" : "Inactive"}</span>
+                    <button type="button" onClick={async () => {
+                      const name = window.prompt("Product name", product.name);
+                      if (name?.trim()) {
+                        await api.patch(`/products/${product.id}/`, { name: name.trim() });
+                        await load();
+                      }
+                    }} className="underline">Edit</button>
+                    <button type="button" onClick={async () => {
+                      await api.patch(`/products/${product.id}/`, { is_active: !product.is_active });
+                      await load();
+                    }} className="underline">{product.is_active ? "Deactivate" : "Activate"}</button>
+                  </div>
+                </td>
               </tr>
             ))}</tbody>
           </table>
