@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { api, getCollection } from "./api";
+import CatalogueScreen from "./pages/CatalogueScreen";
 
 type Session = {
   authenticated: boolean;
@@ -180,7 +181,9 @@ function ErpShell({ session, onLogout }: { session: Session; onLogout: () => voi
         </header>
         <main className="p-4 md:p-6">
           {error && <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-          {active === "Dashboard" ? <Dashboard loading={loading} categories={categories} /> : (
+          {active === "Dashboard" ? <Dashboard loading={loading} categories={categories} /> : active === "Plant Catalogue" || active === "Other Products" ? (
+            <CatalogueScreen />
+          ) : (
             <section className="rounded-lg border bg-white p-6">
               <h1 className="text-xl font-semibold">{active}</h1>
               <p className="mt-2 text-sm text-slate-500">This module is part of the ERP foundation and will be implemented in the next development phase.</p>

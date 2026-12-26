@@ -20,8 +20,10 @@ class Category(models.Model):
 
 class Product(models.Model):
     name = models.CharField(max_length=200)
+    sku = models.CharField(max_length=100, unique=True, null=True, blank=True)
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="products")
     description = models.TextField(blank=True)
+    image = models.URLField(blank=True)
     attributes = models.JSONField(default=dict, blank=True)
     images = models.JSONField(default=list, blank=True)
     is_active = models.BooleanField(default=True)
@@ -41,6 +43,10 @@ class ProductVariant(models.Model):
     name = models.CharField(max_length=200)
     attributes = models.JSONField(default=dict, blank=True)
     barcode = models.CharField(max_length=100, blank=True)
+    plant_variety = models.CharField(max_length=200, blank=True)
+    size = models.CharField(max_length=100, blank=True)
+    color = models.CharField(max_length=100, blank=True)
+    gradient_stops = models.JSONField(default=list, blank=True)
     reorder_level = models.DecimalField(
         max_digits=14, decimal_places=3, default=Decimal("0"), validators=[MinValueValidator(Decimal("0"))]
     )
