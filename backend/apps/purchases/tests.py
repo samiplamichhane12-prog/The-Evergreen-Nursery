@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
 
 from apps.inventory.models import Category, Product, ProductVariant
 from .models import Purchase, PurchaseLine, Supplier
@@ -45,3 +46,20 @@ class PurchasePostingTests(TestCase):
         purchase.refresh_from_db()
         self.assertEqual(purchase.amount_paid, Decimal("20.00"))
         self.assertEqual(purchase.remaining_payable, Decimal("30.00"))
+
+    def test_posted_purchase_is_visible_in_warehouse(self):
+        purchase = Purchase.objects.create(
+            number="PO-WH-1", supplier=self.supplier, date=date(2026, 1, 1),
+            created_by=self.user,
+        )
+        PurchaseLine.objects.create(purchase=purchase, variant=self.variant, quantity=Decimal("3"), unit_cost=Decimal("25"))
+        post_purchase(purchase)
+
+        client = APIClient()
+        client.force_authenticate(self.user)
+        response = client.get("/api/products/warehouse/")
+        self.assertEqual(response.status_code, 200)
+        product = next(item for item in response.json() if item["name"] == "Rose")
+        variant = product["variants"][0]
+        self.assertEqual(Decimal(str(variant["current_stock"])), Decimal("3.000"))
+        self.assertEqual(len(variant["purchase_history"]), 1)
