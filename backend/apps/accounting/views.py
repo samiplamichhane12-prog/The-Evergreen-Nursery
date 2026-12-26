@@ -1,6 +1,7 @@
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from apps.accounts.permissions_by_module import module_permission
 
 from .models import Account, BankStatementLine, JournalEntry, TaxConfiguration
 from .serializers import AccountSerializer, BankStatementLineSerializer, JournalEntrySerializer, TaxConfigurationSerializer
@@ -10,13 +11,13 @@ from .services import create_posted_entry, reverse_posted_entry
 class AccountViewSet(viewsets.ModelViewSet):
     queryset = Account.objects.all()
     serializer_class = AccountSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("accounting")]
 
 
 class JournalEntryViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = JournalEntry.objects.prefetch_related("lines").all()
     serializer_class = JournalEntrySerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("accounting")]
 
     @action(detail=False, methods=["post"])
     def post_entry(self, request):
@@ -42,7 +43,7 @@ class JournalEntryViewSet(viewsets.ReadOnlyModelViewSet):
 class BankStatementLineViewSet(viewsets.ModelViewSet):
     queryset = BankStatementLine.objects.all()
     serializer_class = BankStatementLineSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("accounting")]
 
     @action(detail=True, methods=["post"])
     def match(self, request, pk=None):
@@ -59,4 +60,4 @@ class BankStatementLineViewSet(viewsets.ModelViewSet):
 class TaxConfigurationViewSet(viewsets.ModelViewSet):
     queryset = TaxConfiguration.objects.all()
     serializer_class = TaxConfigurationSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("accounting")]

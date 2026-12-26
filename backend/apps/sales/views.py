@@ -1,6 +1,7 @@
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from apps.accounts.permissions_by_module import module_permission
 from django.http import HttpResponse
 
 from .models import Customer, Sale
@@ -11,13 +12,13 @@ from .services import post_sale
 class CustomerViewSet(viewsets.ModelViewSet):
     queryset = Customer.objects.all()
     serializer_class = CustomerSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("sales")]
 
 
 class SaleViewSet(viewsets.ModelViewSet):
     queryset = Sale.objects.prefetch_related("lines").all()
     serializer_class = SaleSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("sales")]
 
     @action(detail=True, methods=["post"])
     def post(self, request, pk=None):

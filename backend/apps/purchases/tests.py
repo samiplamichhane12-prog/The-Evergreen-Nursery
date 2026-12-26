@@ -56,6 +56,8 @@ class PurchasePostingTests(TestCase):
         post_purchase(purchase)
 
         client = APIClient()
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
         client.force_authenticate(self.user)
         response = client.get("/api/products/warehouse/")
         self.assertEqual(response.status_code, 200)

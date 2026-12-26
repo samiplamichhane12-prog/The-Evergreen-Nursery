@@ -2,6 +2,7 @@ from django.db.models import Sum
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from apps.accounts.permissions_by_module import module_permission
 
 from apps.purchases.models import PurchaseLine
 from apps.sales.models import SaleLine
@@ -12,13 +13,13 @@ from .serializers import CategorySerializer, ProductSerializer, StockMovementSer
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]
 
 
 class ProductViewSet(viewsets.ModelViewSet):
     queryset = Product.objects.select_related("category").prefetch_related("variants")
     serializer_class = ProductSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]
 
     @action(detail=False, methods=["get"])
     def warehouse(self, request):
@@ -58,4 +59,4 @@ class ProductViewSet(viewsets.ModelViewSet):
 class StockMovementViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = StockMovement.objects.select_related("variant", "user")
     serializer_class = StockMovementSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]

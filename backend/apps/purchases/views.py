@@ -1,6 +1,7 @@
 from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from apps.accounts.permissions_by_module import module_permission
 
 from .models import Purchase, Supplier
 from .serializers import PurchaseSerializer, PurchasePaymentSerializer, SupplierSerializer
@@ -10,13 +11,13 @@ from .services import post_purchase, record_purchase_payment
 class SupplierViewSet(viewsets.ModelViewSet):
     queryset = Supplier.objects.all()
     serializer_class = SupplierSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("purchases")]
 
 
 class PurchaseViewSet(viewsets.ModelViewSet):
     queryset = Purchase.objects.prefetch_related("lines").all()
     serializer_class = PurchaseSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("purchases")]
 
     @action(detail=True, methods=["post"])
     def post(self, request, pk=None):

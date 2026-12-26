@@ -26,6 +26,9 @@ import PosScreen from "./pages/PosScreen";
 import LossesReturnsScreen from "./pages/LossesReturnsScreen";
 import ExpensesWorkforceScreen from "./pages/ExpensesWorkforceScreen";
 import AccountingScreen from "./pages/AccountingScreen";
+import DashboardScreen from "./pages/DashboardScreen";
+import ReportsScreen from "./pages/ReportsScreen";
+import UserManagementScreen from "./pages/UserManagementScreen";
 
 type Session = {
   authenticated: boolean;
@@ -64,6 +67,7 @@ const navItems = [
   { label: "Wages & Employees", icon: Users },
   { label: "Bills & Reports", icon: ClipboardList },
   { label: "Settings", icon: Menu },
+  { label: "User Management", icon: Users },
 ];
 
 export default function App() {
@@ -189,7 +193,7 @@ function ErpShell({ session, onLogout }: { session: Session; onLogout: () => voi
         </header>
         <main className="p-4 md:p-6">
           {error && <div className="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-          {active === "Dashboard" ? <Dashboard loading={loading} categories={categories} /> : active === "Plant Catalogue" || active === "Other Products" ? (
+          {active === "Dashboard" ? <DashboardScreen /> : active === "Plant Catalogue" || active === "Other Products" ? (
             <CatalogueScreen />
           ) : active === "Purchases" ? (
             <PurchasingScreen />
@@ -203,6 +207,10 @@ function ErpShell({ session, onLogout }: { session: Session; onLogout: () => voi
             <ExpensesWorkforceScreen />
           ) : active === "Accounting" ? (
             <AccountingScreen />
+          ) : active === "Bills & Reports" ? (
+            <ReportsScreen />
+          ) : active === "User Management" ? (
+            <UserManagementScreen />
           ) : (
             <section className="rounded-lg border bg-white p-6">
               <h1 className="text-xl font-semibold">{active}</h1>

@@ -5,7 +5,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
 from .models import BusinessSettings, Role
-from .serializers import BusinessSettingsSerializer, RoleSerializer
+from .serializers import BusinessSettingsSerializer, RoleSerializer, UserManagementSerializer
+from .models import User
 
 
 @api_view(["GET"])
@@ -68,3 +69,9 @@ class BusinessSettingsViewSet(viewsets.ModelViewSet):
     queryset = BusinessSettings.objects.all()
     serializer_class = BusinessSettingsSerializer
     permission_classes = [permissions.IsAuthenticated]
+
+
+class UserManagementViewSet(viewsets.ModelViewSet):
+    queryset = User.objects.all()
+    serializer_class = UserManagementSerializer
+    permission_classes = [permissions.IsAdminUser]

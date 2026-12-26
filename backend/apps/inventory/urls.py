@@ -2,6 +2,7 @@ from rest_framework import permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.routers import DefaultRouter
+from apps.accounts.permissions_by_module import module_permission
 
 from .opening_stock import OpeningStockSerializer
 from .models import CustomerReturn, LossReason, OpeningStock, StockLoss, SupplierReturn
@@ -14,7 +15,7 @@ from .views import CategoryViewSet, ProductViewSet, StockMovementViewSet
 class OpeningStockViewSet(viewsets.ModelViewSet):
     queryset = OpeningStock.objects.prefetch_related("lines").all()
     serializer_class = OpeningStockSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]
 
     @action(detail=True, methods=["post"])
     def post(self, request, pk=None):
@@ -26,13 +27,13 @@ class OpeningStockViewSet(viewsets.ModelViewSet):
 class LossReasonViewSet(viewsets.ModelViewSet):
     queryset = LossReason.objects.all()
     serializer_class = LossReasonSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]
 
 
 class StockLossViewSet(viewsets.ModelViewSet):
     queryset = StockLoss.objects.all()
     serializer_class = StockLossSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -46,7 +47,7 @@ class StockLossViewSet(viewsets.ModelViewSet):
 class CustomerReturnViewSet(viewsets.ModelViewSet):
     queryset = CustomerReturn.objects.all()
     serializer_class = CustomerReturnSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
@@ -60,7 +61,7 @@ class CustomerReturnViewSet(viewsets.ModelViewSet):
 class SupplierReturnViewSet(viewsets.ModelViewSet):
     queryset = SupplierReturn.objects.all()
     serializer_class = SupplierReturnSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [module_permission("inventory")]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
