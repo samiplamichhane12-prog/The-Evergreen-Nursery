@@ -144,3 +144,44 @@ class OpeningStockLine(models.Model):
     variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT)
     quantity = models.DecimalField(max_digits=16, decimal_places=3)
     unit_cost = models.DecimalField(max_digits=16, decimal_places=4)
+
+
+class LossReason(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField(default=True)
+
+
+class StockLoss(models.Model):
+    reference = models.CharField(max_length=50, unique=True)
+    variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT)
+    reason = models.ForeignKey(LossReason, on_delete=models.PROTECT)
+    custom_reason = models.CharField(max_length=200, blank=True)
+    date = models.DateField()
+    quantity = models.DecimalField(max_digits=16, decimal_places=3)
+    cost = models.DecimalField(max_digits=18, decimal_places=2)
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=20, default="draft")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+
+class CustomerReturn(models.Model):
+    reference = models.CharField(max_length=50, unique=True)
+    customer = models.ForeignKey("sales.Customer", null=True, blank=True, on_delete=models.PROTECT)
+    variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT)
+    date = models.DateField()
+    quantity = models.DecimalField(max_digits=16, decimal_places=3)
+    reason = models.CharField(max_length=255, blank=True)
+    inspection_status = models.CharField(max_length=20, default="pending")
+    status = models.CharField(max_length=20, default="draft")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+
+
+class SupplierReturn(models.Model):
+    reference = models.CharField(max_length=50, unique=True)
+    supplier = models.ForeignKey("purchases.Supplier", on_delete=models.PROTECT)
+    variant = models.ForeignKey(ProductVariant, on_delete=models.PROTECT)
+    date = models.DateField()
+    quantity = models.DecimalField(max_digits=16, decimal_places=3)
+    reason = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=20, default="draft")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
