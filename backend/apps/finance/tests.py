@@ -14,7 +14,7 @@ class ExpenseTests(TestCase):
         self.user = get_user_model().objects.create_user(username="finance", password="test")
 
     def test_posted_expense_creates_balanced_journal(self):
-        expense_account = Account.objects.create(code="6300", name="Rent", account_type="expense")
+        expense_account, _ = Account.objects.get_or_create(code="6300", defaults={"name": "Rent", "account_type": "expense"})
         expense = Expense.objects.create(
             number="EXP-1", date=date(2026, 1, 1), payee="Landlord", description="Rent",
             amount=Decimal("100"), account=expense_account, created_by=self.user,
