@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 
 from .models import Purchase, PurchaseLine, PurchasePayment, Supplier
 
@@ -33,9 +34,21 @@ class PurchaseSerializer(serializers.ModelSerializer):
         PurchaseLine.objects.bulk_create([PurchaseLine(purchase=purchase, **line) for line in lines])
         return purchase
 
+    def update(self, instance, validated_data):
+        if instance.status != Purchase.Status.DRAFT:
+            raise ValidationError({"detail": "Posted purchases cannot be modified. Use an authorized reversal or correction."})
+        lines = validated_data.pop("lines", None)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save()
+        if lines is not None:
+            instance.lines.all().delete()
+            PurchaseLine.objects.bulk_create([PurchaseLine(purchase=instance, **line) for line in lines])
+        return instance
+
 
 class PurchasePaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = PurchasePayment
-        fields = ["id", "purchase", "date", "amount", "reference", "notes", "created_by", "created_at"]
+        fields = ["id", "purchase", "date", "amount", "method", "reference", "notes", "created_by", "created_at"]
         read_only_fields = ["purchase", "created_by", "created_at"]

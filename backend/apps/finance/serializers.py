@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 
 from .models import CashBankAccount, Expense, ExpenseCategory
 
@@ -20,3 +21,8 @@ class ExpenseSerializer(serializers.ModelSerializer):
         model = Expense
         fields = "__all__"
         read_only_fields = ["status", "created_by"]
+
+    def update(self, instance, validated_data):
+        if instance.status != "draft":
+            raise ValidationError({"detail": "Posted expenses cannot be modified."})
+        return super().update(instance, validated_data)

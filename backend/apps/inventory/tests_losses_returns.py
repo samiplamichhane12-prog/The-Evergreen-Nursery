@@ -3,10 +3,11 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 
 from apps.accounting.models import JournalEntry
 from apps.sales.models import Customer
-from .models import Category, CustomerReturn, LossReason, Product, ProductVariant, StockLoss
+from .models import Category, CustomerReturn, LossReason, Product, ProductVariant, PurchaseBatch, StockLoss
 from .operations import inspect_customer_return, post_stock_loss
 
 
@@ -19,6 +20,15 @@ class LossAndReturnTests(TestCase):
         self.variant.stock.quantity = Decimal("10")
         self.variant.stock._allow_stock_update = True
         self.variant.stock.save(update_fields=["quantity"])
+        PurchaseBatch.objects.create(
+            variant=self.variant,
+            quantity_original=Decimal("10"),
+            quantity_remaining=Decimal("10"),
+            unit_cost=Decimal("1"),
+            landed_unit_cost=Decimal("1"),
+            purchased_at=timezone.now(),
+            reference="LR-TEST-BATCH",
+        )
 
     def test_stock_loss_posts_movement_and_accounting(self):
         reason, _ = LossReason.objects.get_or_create(name="Dead plants")

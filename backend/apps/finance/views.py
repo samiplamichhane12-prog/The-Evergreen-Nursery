@@ -25,6 +25,12 @@ class ExpenseViewSet(viewsets.ModelViewSet):
     serializer_class = ExpenseSerializer
     permission_classes = [module_permission("finance")]
 
+    def destroy(self, request, *args, **kwargs):
+        expense = self.get_object()
+        if expense.status != Expense.Status.DRAFT:
+            return Response({"detail": "Posted expenses cannot be deleted."}, status=400)
+        return super().destroy(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 

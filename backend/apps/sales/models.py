@@ -43,6 +43,8 @@ class Sale(models.Model):
     subtotal = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     tax = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     total = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    amount_paid = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
+    remaining_receivable = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0"))
     notes = models.CharField(max_length=255, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)

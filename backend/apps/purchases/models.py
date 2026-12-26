@@ -62,9 +62,15 @@ class PurchaseLine(models.Model):
 
 
 class PurchasePayment(models.Model):
+    class Method(models.TextChoices):
+        CASH = "cash", "Cash"
+        BANK = "bank", "Bank"
+        DIGITAL = "digital", "Digital"
+
     purchase = models.ForeignKey(Purchase, on_delete=models.PROTECT, related_name="payments")
     date = models.DateField()
     amount = models.DecimalField(max_digits=18, decimal_places=2)
+    method = models.CharField(max_length=20, choices=Method.choices, default=Method.CASH)
     reference = models.CharField(max_length=100, blank=True)
     notes = models.CharField(max_length=255, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)

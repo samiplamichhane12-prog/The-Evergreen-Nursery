@@ -16,6 +16,21 @@ Docker, browser, HTTPS/domain, and production deployment could not be exercised.
 
 No critical-severity vulnerability could be confirmed from static source review.
 
+## Hardening applied after the initial review
+
+- Development/production environment handling now distinguishes local defaults from
+  production requirements. Production requires a secret, allowed hosts and database
+  password and refuses debug mode.
+- Docker PostgreSQL port binding is loopback-only and Compose credentials are
+  configurable through environment variables.
+- Module permissions now check active user, profile and role state.
+- Purchase, sale, expense and wage posted records reject normal updates/deletion.
+- Audit signals cover additional sensitive models and no longer use a process-local
+  dictionary as the sole before/after state mechanism.
+
+These changes do not constitute production certification. PostgreSQL, HTTPS,
+deployment cookie/TLS behavior and live role/transaction tests remain unavailable.
+
 ## Independent application audit
 
 ### Frontend

@@ -19,6 +19,12 @@ class WagePaymentViewSet(viewsets.ModelViewSet):
     serializer_class = WagePaymentSerializer
     permission_classes = [module_permission("workforce")]
 
+    def destroy(self, request, *args, **kwargs):
+        payment = self.get_object()
+        if payment.status != WagePayment.Status.DRAFT:
+            return Response({"detail": "Posted wage payments cannot be deleted."}, status=400)
+        return super().destroy(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 

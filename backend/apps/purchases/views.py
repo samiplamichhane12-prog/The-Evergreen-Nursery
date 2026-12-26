@@ -19,6 +19,12 @@ class PurchaseViewSet(viewsets.ModelViewSet):
     serializer_class = PurchaseSerializer
     permission_classes = [module_permission("purchases")]
 
+    def destroy(self, request, *args, **kwargs):
+        purchase = self.get_object()
+        if purchase.status != Purchase.Status.DRAFT:
+            return Response({"detail": "Posted purchases cannot be deleted."}, status=400)
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=["post"])
     def post(self, request, pk=None):
         purchase = self.get_object()
@@ -34,6 +40,7 @@ class PurchaseViewSet(viewsets.ModelViewSet):
             amount=request.data["amount"],
             reference=request.data.get("reference", ""),
             notes=request.data.get("notes", ""),
+            method=request.data.get("method", "cash"),
             user=request.user,
         )
         return Response(PurchaseSerializer(purchase, context={"request": request}).data)

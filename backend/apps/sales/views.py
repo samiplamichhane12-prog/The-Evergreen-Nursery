@@ -6,7 +6,7 @@ from django.http import HttpResponse
 
 from .models import Customer, Sale
 from .serializers import CustomerSerializer, SaleSerializer
-from .services import post_sale
+from .services import post_sale, record_customer_receipt
 
 
 class CustomerViewSet(viewsets.ModelViewSet):
@@ -19,6 +19,25 @@ class SaleViewSet(viewsets.ModelViewSet):
     queryset = Sale.objects.prefetch_related("lines").all()
     serializer_class = SaleSerializer
     permission_classes = [module_permission("sales")]
+
+    def destroy(self, request, *args, **kwargs):
+        sale = self.get_object()
+        if sale.status != Sale.Status.DRAFT:
+            return Response({"detail": "Posted sales cannot be deleted."}, status=400)
+        return super().destroy(request, *args, **kwargs)
+
+    @action(detail=True, methods=["post"])
+    def receipt(self, request, pk=None):
+        sale = self.get_object()
+        record_customer_receipt(
+            sale,
+            date=request.data["date"],
+            amount=request.data["amount"],
+            method=request.data.get("method", "cash"),
+            reference=request.data.get("reference", ""),
+            user=request.user,
+        )
+        return Response(SaleSerializer(sale, context={"request": request}).data)
 
     @action(detail=True, methods=["post"])
     def post(self, request, pk=None):

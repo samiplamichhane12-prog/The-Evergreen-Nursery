@@ -8,6 +8,8 @@ from rest_framework.test import APIClient
 from apps.inventory.models import Category, Product, ProductVariant
 from .models import Purchase, PurchaseLine, Supplier
 from .services import post_purchase, record_purchase_payment
+from .serializers import PurchaseSerializer
+from rest_framework.exceptions import ValidationError
 
 
 class PurchasePostingTests(TestCase):
@@ -65,3 +67,25 @@ class PurchasePostingTests(TestCase):
         variant = product["variants"][0]
         self.assertEqual(Decimal(str(variant["current_stock"])), Decimal("3.000"))
         self.assertEqual(len(variant["purchase_history"]), 1)
+
+    def test_posted_purchase_serializer_cannot_be_modified(self):
+        purchase = Purchase.objects.create(
+            number="PO-LOCK-1", supplier=self.supplier, date=date(2026, 1, 1),
+            created_by=self.user,
+        )
+        PurchaseLine.objects.create(purchase=purchase, variant=self.variant, quantity=Decimal("2"), unit_cost=Decimal("25"))
+        post_purchase(purchase)
+        purchase.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            PurchaseSerializer(purchase).update(purchase, {"notes": "changed"})
+
+    def test_duplicate_purchase_posting_is_rejected(self):
+        purchase = Purchase.objects.create(
+            number="PO-DUP-1", supplier=self.supplier, date=date(2026, 1, 1),
+            created_by=self.user,
+        )
+        PurchaseLine.objects.create(purchase=purchase, variant=self.variant, quantity=Decimal("2"), unit_cost=Decimal("25"))
+        post_purchase(purchase)
+        purchase.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            post_purchase(purchase)

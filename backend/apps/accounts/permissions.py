@@ -16,10 +16,12 @@ class ModulePermission(BasePermission):
     def has_permission(self, request, view):
         if not request.user or not request.user.is_authenticated:
             return False
+        if not getattr(request.user, "is_active", False):
+            return False
         if request.user.is_superuser:
             return True
         profile = getattr(request.user, "erp_profile", None)
-        if not profile or not profile.role:
+        if not profile or not profile.is_active or not profile.role or not profile.role.is_active:
             return False
         permissions = profile.role.permissions or {}
         module_permissions = permissions.get(self.module, permissions)

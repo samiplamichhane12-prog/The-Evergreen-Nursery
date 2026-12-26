@@ -6,7 +6,7 @@ from rest_framework.exceptions import ValidationError
 
 from apps.accounting.models import Account
 from apps.accounting.services import create_posted_entry
-from .models import CustomerReturn, StockLoss, StockMovement, StockRecord, SupplierReturn
+from .models import CustomerReturn, PurchaseBatch, StockLoss, StockMovement, StockRecord, SupplierReturn
 
 
 def account(code, name, account_type):
@@ -22,6 +22,17 @@ def post_stock_loss(loss):
     stock = StockRecord.objects.select_for_update().get(variant=loss.variant)
     if stock.quantity < loss.quantity:
         raise ValidationError({"quantity": "Loss quantity exceeds available stock."})
+    remaining = loss.quantity
+    batches = list(PurchaseBatch.objects.select_for_update().filter(variant=loss.variant, quantity_remaining__gt=0).order_by("purchased_at", "id"))
+    if sum((batch.quantity_remaining for batch in batches), Decimal("0")) < remaining:
+        raise ValidationError({"quantity": "Loss quantity exceeds available purchase-batch quantity."})
+    for batch in batches:
+        if remaining <= 0:
+            break
+        allocated = min(remaining, batch.quantity_remaining)
+        batch.quantity_remaining -= allocated
+        batch.save(update_fields=["quantity_remaining"])
+        remaining -= allocated
     stock.quantity -= loss.quantity
     stock._allow_stock_update = True
     stock.save(update_fields=["quantity", "updated_at"])

@@ -4,6 +4,8 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.accounting.models import Account
+from apps.accounting.services import create_posted_entry
 from apps.inventory.models import PurchaseBatch, StockMovement, StockRecord
 from .models import Purchase
 
@@ -66,11 +68,51 @@ def post_purchase(purchase):
     purchase.remaining_payable = (purchase.total - purchase.amount_paid).quantize(Decimal("0.01"))
     purchase.status = Purchase.Status.POSTED
     purchase.save(update_fields=["subtotal", "tax", "total", "amount_paid", "remaining_payable", "status"])
+
+    inventory = account("1300", "Inventory", "asset")
+    payable = account("2000", "Accounts Payable", "liability")
+    bill_lines = [
+        {"account": inventory.id, "debit": purchase.total - purchase.tax, "credit": "0"},
+        {"account": payable.id, "debit": "0", "credit": purchase.total},
+    ]
+    if purchase.tax:
+        tax_asset = account("1401", "Recoverable Taxes", "asset")
+        bill_lines.insert(1, {"account": tax_asset.id, "debit": purchase.tax, "credit": "0"})
+    create_posted_entry(
+        number=f"{purchase.number}-BILL",
+        date=purchase.date,
+        description=f"Purchase bill {purchase.number}",
+        lines=bill_lines,
+        user=purchase.created_by,
+        source_type="Purchase",
+        source_id=purchase.id,
+        event_key=f"Purchase:{purchase.id}:bill",
+    )
+    if purchase.amount_paid:
+        cash = account("1000", "Cash", "asset")
+        create_posted_entry(
+            number=f"{purchase.number}-PAY",
+            date=purchase.date,
+            description=f"Initial supplier payment for {purchase.number}",
+            lines=[
+                {"account": payable.id, "debit": purchase.amount_paid, "credit": "0"},
+                {"account": cash.id, "debit": "0", "credit": purchase.amount_paid},
+            ],
+            user=purchase.created_by,
+            source_type="Purchase",
+            source_id=purchase.id,
+            event_key=f"Purchase:{purchase.id}:initial-payment",
+        )
     return purchase
 
 
+def account(code, name, account_type):
+    obj, _ = Account.objects.get_or_create(code=code, defaults={"name": name, "account_type": account_type})
+    return obj
+
+
 @transaction.atomic
-def record_purchase_payment(purchase, *, date, amount, reference="", notes="", user):
+def record_purchase_payment(purchase, *, date, amount, reference="", notes="", method="cash", user):
     purchase = Purchase.objects.select_for_update().get(pk=purchase.pk)
     amount = Decimal(str(amount))
     if amount <= 0:
@@ -84,6 +126,7 @@ def record_purchase_payment(purchase, *, date, amount, reference="", notes="", u
         purchase=purchase,
         date=date,
         amount=amount,
+        method=method,
         reference=reference,
         notes=notes,
         created_by=user,
@@ -91,4 +134,24 @@ def record_purchase_payment(purchase, *, date, amount, reference="", notes="", u
     purchase.amount_paid = (purchase.amount_paid + amount).quantize(Decimal("0.01"))
     purchase.remaining_payable = (purchase.total - purchase.amount_paid).quantize(Decimal("0.01"))
     purchase.save(update_fields=["amount_paid", "remaining_payable"])
+    payable = account("2000", "Accounts Payable", "liability")
+    cash = account("1000", "Cash", "asset")
+    bank = account("1010", "Bank", "asset")
+    digital = account("1020", "Digital Payments", "asset")
+    paid_account = {"cash": cash, "bank": bank, "digital": digital}.get(method)
+    if not paid_account:
+        raise ValidationError({"method": "Supplier payments require cash, bank or digital payment."})
+    create_posted_entry(
+        number=f"{purchase.number}-PAY-{purchase.payments.count()}",
+        date=date,
+        description=f"Supplier payment for {purchase.number}",
+        lines=[
+            {"account": payable.id, "debit": amount, "credit": "0"},
+            {"account": paid_account.id, "debit": "0", "credit": amount},
+        ],
+        user=user,
+        source_type="PurchasePayment",
+        source_id=purchase.payments.last().id,
+        event_key=f"PurchasePayment:{purchase.payments.last().id}",
+    )
     return purchase

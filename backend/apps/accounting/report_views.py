@@ -2,8 +2,8 @@ from decimal import Decimal
 
 from django.db.models import Sum
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from apps.accounts.permissions_by_module import module_permission
 
 from apps.inventory.models import PurchaseBatch
 from apps.purchases.models import Purchase
@@ -16,7 +16,7 @@ def posted_lines():
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([module_permission("accounting")])
 def general_ledger(request):
     account_id = request.query_params.get("account")
     lines = posted_lines()
@@ -33,7 +33,7 @@ def general_ledger(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([module_permission("accounting")])
 def trial_balance(request):
     rows = []
     for account in Account.objects.filter(is_active=True).order_by("code"):
@@ -46,7 +46,7 @@ def trial_balance(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([module_permission("accounting")])
 def financial_reports(request):
     report = request.query_params.get("report")
     lines = posted_lines()

@@ -102,10 +102,14 @@ def post_sale(sale, payments=None):
     sale.subtotal = net.quantize(Decimal("0.01"))
     sale.tax = tax.quantize(Decimal("0.01"))
     sale.total = total.quantize(Decimal("0.01"))
+    paid = sum((Decimal(str(row["amount"])) for row in payment_rows if row["method"] != "credit"), Decimal("0"))
+    sale.amount_paid = paid.quantize(Decimal("0.01"))
+    sale.remaining_receivable = (total - paid).quantize(Decimal("0.01"))
     sale.status = Sale.Status.POSTED
     sale.save(update_fields=[
         "gross_amount", "item_discount", "bill_discount", "discount_amount", "discount_percentage",
-        "net_amount", "cogs", "gross_profit", "profit_margin", "subtotal", "tax", "total", "status",
+        "net_amount", "cogs", "gross_profit", "profit_margin", "subtotal", "tax", "total",
+        "amount_paid", "remaining_receivable", "status",
     ])
 
     cash = _account("1000", "Cash", "asset")
@@ -155,5 +159,48 @@ def post_sale(sale, payments=None):
         source_type="Sale",
         source_id=sale.id,
         event_key=f"Sale:{sale.id}:cogs",
+    )
+    return sale
+
+
+@transaction.atomic
+def record_customer_receipt(sale, *, date, amount, method="cash", reference="", user):
+    sale = Sale.objects.select_for_update().get(pk=sale.pk)
+    amount = Decimal(str(amount))
+    if amount <= 0:
+        raise ValidationError({"amount": "Receipt amount must be positive."})
+    if sale.status != Sale.Status.POSTED:
+        raise ValidationError({"detail": "Receipts require a posted sale."})
+    if amount > sale.remaining_receivable:
+        raise ValidationError({"amount": "Receipt cannot exceed remaining receivable."})
+    SalePayment.objects.create(
+        sale=sale,
+        method=method,
+        amount=amount,
+        reference=reference,
+        created_by=user,
+    )
+    sale.amount_paid = (sale.amount_paid + amount).quantize(Decimal("0.01"))
+    sale.remaining_receivable = (sale.remaining_receivable - amount).quantize(Decimal("0.01"))
+    sale.save(update_fields=["amount_paid", "remaining_receivable"])
+    receivable = _account("1200", "Accounts Receivable", "asset")
+    cash = _account("1000", "Cash", "asset")
+    bank = _account("1010", "Bank", "asset")
+    digital = _account("1020", "Digital Payments", "asset")
+    collected_account = {"cash": cash, "bank": bank, "digital": digital}.get(method)
+    if not collected_account:
+        raise ValidationError({"method": "Customer receipts require cash, bank or digital payment."})
+    create_posted_entry(
+        number=f"{sale.number}-RCPT-{sale.payments.count()}",
+        date=date,
+        description=f"Customer receipt for {sale.number}",
+        lines=[
+            {"account": collected_account.id, "debit": amount, "credit": "0"},
+            {"account": receivable.id, "debit": "0", "credit": amount},
+        ],
+        user=user,
+        source_type="CustomerReceipt",
+        source_id=sale.payments.last().id,
+        event_key=f"CustomerReceipt:{sale.payments.last().id}",
     )
     return sale

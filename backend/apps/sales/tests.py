@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from apps.accounting.models import JournalEntry
 from rest_framework.exceptions import ValidationError
+from .serializers import SaleSerializer
 
 from apps.inventory.models import Category, Product, ProductVariant
 from apps.purchases.models import Purchase, PurchaseLine, Supplier
@@ -58,5 +59,21 @@ class SalePostingTests(TestCase):
     def test_unavailable_stock_is_rejected(self):
         sale = Sale.objects.create(number="SO-NOSTOCK-1", date=date(2026, 1, 2), created_by=self.user)
         SaleLine.objects.create(sale=sale, variant=self.variant, quantity=Decimal("11"), unit_price=Decimal("40"))
+        with self.assertRaises(ValidationError):
+            post_sale(sale)
+
+    def test_posted_sale_serializer_cannot_be_modified(self):
+        sale = Sale.objects.create(number="SO-LOCK-1", date=date(2026, 1, 2), created_by=self.user)
+        SaleLine.objects.create(sale=sale, variant=self.variant, quantity=Decimal("1"), unit_price=Decimal("40"))
+        post_sale(sale)
+        sale.refresh_from_db()
+        with self.assertRaises(ValidationError):
+            SaleSerializer(sale).update(sale, {"notes": "changed"})
+
+    def test_duplicate_sale_posting_is_rejected(self):
+        sale = Sale.objects.create(number="SO-DUP-1", date=date(2026, 1, 2), created_by=self.user)
+        SaleLine.objects.create(sale=sale, variant=self.variant, quantity=Decimal("1"), unit_price=Decimal("40"))
+        post_sale(sale)
+        sale.refresh_from_db()
         with self.assertRaises(ValidationError):
             post_sale(sale)
