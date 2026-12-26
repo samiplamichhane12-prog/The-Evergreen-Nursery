@@ -18,6 +18,7 @@ class Account(models.Model):
     code = models.CharField(max_length=30, unique=True)
     name = models.CharField(max_length=200)
     account_type = models.CharField(max_length=20, choices=AccountType.choices)
+    category = models.CharField(max_length=100, default="Other")
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
     is_posting = models.BooleanField(default=True)
     is_active = models.BooleanField(default=True)
@@ -43,6 +44,7 @@ class JournalEntry(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
     source_type = models.CharField(max_length=100, blank=True)
     source_id = models.CharField(max_length=100, blank=True)
+    event_key = models.CharField(max_length=150, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="journal_entries")
     reversed_entry = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="reversals")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -51,6 +53,25 @@ class JournalEntry(models.Model):
     class Meta:
         ordering = ["-date", "-id"]
         indexes = [models.Index(fields=["date", "status"], name="journal_date_status_idx")]
+        constraints = [
+            models.UniqueConstraint(fields=["event_key"], condition=~models.Q(event_key=""), name="unique_accounting_event"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            previous = type(self).objects.get(pk=self.pk)
+            if previous.status in (self.Status.POSTED, self.Status.REVERSED) and self.status == previous.status:
+                update_fields = kwargs.get("update_fields")
+                if previous.status == self.Status.POSTED and update_fields == ["reversed_entry"]:
+                    pass
+                else:
+                    raise ValidationError("Posted journal entries cannot be edited.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self.status in (self.Status.POSTED, self.Status.REVERSED):
+            raise ValidationError("Posted journal entries cannot be deleted.")
+        super().delete(*args, **kwargs)
 
     def clean(self):
         if self.status == self.Status.POSTED:
@@ -82,3 +103,23 @@ class JournalLine(models.Model):
             ),
         ]
         indexes = [models.Index(fields=["account", "entry"], name="journal_account_entry_idx")]
+
+
+class BankStatementLine(models.Model):
+    statement_date = models.DateField()
+    description = models.CharField(max_length=255)
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    reference = models.CharField(max_length=100, blank=True)
+    account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="statement_lines")
+    matched_entry = models.ForeignKey(JournalEntry, null=True, blank=True, on_delete=models.PROTECT)
+    is_matched = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["statement_date", "id"]
+
+
+class TaxConfiguration(models.Model):
+    name = models.CharField(max_length=100)
+    rate = models.DecimalField(max_digits=8, decimal_places=4)
+    is_inclusive = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)

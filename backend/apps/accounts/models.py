@@ -32,6 +32,10 @@ class BusinessSettings(models.Model):
     timezone = models.CharField(max_length=100, default="Asia/Kathmandu")
     ad_calendar = models.BooleanField(default=True)
     bs_calendar_display = models.BooleanField(default=False)
+    fiscal_year_start_month = models.PositiveSmallIntegerField(default=4)
+    pan_number = models.CharField(max_length=50, blank=True)
+    vat_number = models.CharField(max_length=50, blank=True)
+    invoice_tax_fields = models.JSONField(default=dict, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

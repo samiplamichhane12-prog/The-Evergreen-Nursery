@@ -12,5 +12,8 @@ class RoleSerializer(serializers.ModelSerializer):
 class BusinessSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = BusinessSettings
-        fields = ["id", "name", "currency", "timezone", "ad_calendar", "bs_calendar_display", "updated_at"]
+        fields = [
+            "id", "name", "currency", "timezone", "ad_calendar", "bs_calendar_display",
+            "fiscal_year_start_month", "pan_number", "vat_number", "invoice_tax_fields", "updated_at",
+        ]
         read_only_fields = ["updated_at"]

@@ -141,6 +141,7 @@ def post_sale(sale, payments=None):
         user=sale.created_by,
         source_type="Sale",
         source_id=sale.id,
+        event_key=f"Sale:{sale.id}:revenue",
     )
     create_posted_entry(
         number=f"{sale.number}-COGS",
@@ -153,5 +154,6 @@ def post_sale(sale, payments=None):
         user=sale.created_by,
         source_type="Sale",
         source_id=sale.id,
+        event_key=f"Sale:{sale.id}:cogs",
     )
     return sale

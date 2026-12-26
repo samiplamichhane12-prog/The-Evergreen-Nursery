@@ -25,6 +25,7 @@ import WarehouseScreen from "./pages/WarehouseScreen";
 import PosScreen from "./pages/PosScreen";
 import LossesReturnsScreen from "./pages/LossesReturnsScreen";
 import ExpensesWorkforceScreen from "./pages/ExpensesWorkforceScreen";
+import AccountingScreen from "./pages/AccountingScreen";
 
 type Session = {
   authenticated: boolean;
@@ -58,6 +59,7 @@ const navItems = [
   { label: "Suppliers", icon: Truck },
   { label: "Customers", icon: Users },
   { label: "Finance", icon: WalletCards },
+  { label: "Accounting", icon: WalletCards },
   { label: "Expenses", icon: WalletCards },
   { label: "Wages & Employees", icon: Users },
   { label: "Bills & Reports", icon: ClipboardList },
@@ -199,6 +201,8 @@ function ErpShell({ session, onLogout }: { session: Session; onLogout: () => voi
             <LossesReturnsScreen />
           ) : active === "Expenses" || active === "Wages & Employees" ? (
             <ExpensesWorkforceScreen />
+          ) : active === "Accounting" ? (
+            <AccountingScreen />
           ) : (
             <section className="rounded-lg border bg-white p-6">
               <h1 className="text-xl font-semibold">{active}</h1>

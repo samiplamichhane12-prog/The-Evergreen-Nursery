@@ -8,7 +8,11 @@ from .models import JournalEntry, JournalLine
 
 
 @transaction.atomic
-def create_posted_entry(*, number, date, description, lines, user, source_type="", source_id=""):
+def create_posted_entry(*, number, date, description, lines, user, source_type="", source_id="", event_key=""):
+    if not event_key and source_type and source_id:
+        event_key = f"{source_type}:{source_id}"
+    if event_key and JournalEntry.objects.filter(event_key=event_key).exists():
+        raise ValidationError({"detail": "This accounting event has already been posted."})
     parsed_lines = []
     debit_total = Decimal("0")
     credit_total = Decimal("0")
@@ -37,6 +41,7 @@ def create_posted_entry(*, number, date, description, lines, user, source_type="
         status=JournalEntry.Status.POSTED,
         source_type=source_type,
         source_id=str(source_id),
+        event_key=event_key,
         created_by=user,
         posted_at=timezone.now(),
     )

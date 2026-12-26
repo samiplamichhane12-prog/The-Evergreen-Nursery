@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Account, JournalEntry, JournalLine
+from .models import Account, BankStatementLine, JournalEntry, JournalLine, TaxConfiguration
 
 
 class AccountSerializer(serializers.ModelSerializer):
@@ -25,3 +25,15 @@ class JournalEntrySerializer(serializers.ModelSerializer):
             "created_by", "reversed_entry", "created_at", "posted_at", "lines",
         ]
         read_only_fields = ["status", "created_by", "reversed_entry", "created_at", "posted_at"]
+
+
+class BankStatementLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BankStatementLine
+        fields = "__all__"
+
+
+class TaxConfigurationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TaxConfiguration
+        fields = "__all__"
