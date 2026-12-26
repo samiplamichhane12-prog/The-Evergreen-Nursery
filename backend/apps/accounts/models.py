@@ -1,5 +1,9 @@
-from django.conf import settings
+from django.contrib.auth.models import AbstractUser
 from django.db import models
+
+
+class User(AbstractUser):
+    phone = models.CharField(max_length=30, blank=True)
 
 
 class Role(models.Model):
@@ -16,7 +20,7 @@ class Role(models.Model):
 
 
 class UserProfile(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="erp_profile")
+    user = models.OneToOneField("accounts.User", on_delete=models.CASCADE, related_name="erp_profile")
     role = models.ForeignKey(Role, null=True, blank=True, on_delete=models.PROTECT, related_name="users")
     phone = models.CharField(max_length=30, blank=True)
     is_active = models.BooleanField(default=True)

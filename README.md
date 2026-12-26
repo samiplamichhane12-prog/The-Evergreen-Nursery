@@ -1,5 +1,14 @@
 # Evergreen Nursery ERP
 
+Foundation repository for **The Evergreen Nursery**.
+
+See [docs/SETUP.md](docs/SETUP.md) for backend, PostgreSQL, administrator, and frontend setup.
+
+The foundation includes the requested modular Django app structure, custom
+user model, DRF/OpenAPI configuration, React/Vite/Tailwind shell, reusable UI
+components, and local PostgreSQL Compose configuration. Business-module
+implementation is intentionally outside this foundation phase.
+
 Foundation scaffold for a nursery management ERP.
 
 ## Technology
