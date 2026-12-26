@@ -12,7 +12,7 @@ from .services import post_purchase
 class PurchasePostingTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="buyer", password="test")
-        category = Category.objects.create(name="Plants")
+        category, _ = Category.objects.get_or_create(name="Plants")
         product = Product.objects.create(name="Rose", category=category)
         self.variant = ProductVariant.objects.create(product=product, sku="ROSE-1", name="Red Rose")
         self.supplier = Supplier.objects.create(name="Garden Supply")

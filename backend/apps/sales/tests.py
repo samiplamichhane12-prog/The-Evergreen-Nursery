@@ -14,7 +14,7 @@ from .services import post_sale
 class SalePostingTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="seller", password="test")
-        category = Category.objects.create(name="Plants")
+        category, _ = Category.objects.get_or_create(name="Plants")
         product = Product.objects.create(name="Rose", category=category)
         self.variant = ProductVariant.objects.create(product=product, sku="ROSE-1", name="Red Rose")
         supplier = Supplier.objects.create(name="Garden Supply")
