@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, getCollection } from "../api";
 import { toast } from "../components/Toast";
+import { Field, controlClass } from "../components/Field";
 
 type Variant = { id: number; sku: string; name: string; stock_quantity: string };
 type Product = { id: number; name: string; variants: Variant[] };
@@ -113,10 +114,18 @@ export default function PosScreen() {
       </div>
       <aside className="rounded-lg border bg-white p-4">
         <h2 className="font-medium">Cart</h2>
-        <input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Customer name (optional)" className="mt-3 w-full rounded border px-3 py-2" />
-        <input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="Phone" className="mt-2 w-full rounded border px-3 py-2" />
-        <input value={customerAddress} onChange={(event) => setCustomerAddress(event.target.value)} placeholder="Address" className="mt-2 w-full rounded border px-3 py-2" />
-        <textarea value={customerNotes} onChange={(event) => setCustomerNotes(event.target.value)} placeholder="Notes" className="mt-2 w-full rounded border px-3 py-2" />
+        <Field id="pos-customer-name" label="Customer Name" description="Optional. Leave blank for a walk-in customer." className="mt-3">
+          <input id="pos-customer-name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Enter customer name" className={controlClass} />
+        </Field>
+        <Field id="pos-customer-phone" label="Customer Phone" className="mt-2">
+          <input id="pos-customer-phone" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} placeholder="Example: 98XXXXXXXX" className={controlClass} />
+        </Field>
+        <Field id="pos-customer-address" label="Customer Address" className="mt-2">
+          <input id="pos-customer-address" value={customerAddress} onChange={(event) => setCustomerAddress(event.target.value)} placeholder="Enter address" className={controlClass} />
+        </Field>
+        <Field id="pos-customer-notes" label="Customer Notes" className="mt-2">
+          <textarea id="pos-customer-notes" value={customerNotes} onChange={(event) => setCustomerNotes(event.target.value)} placeholder="Enter useful customer or delivery notes" className={controlClass} />
+        </Field>
         <div className="mt-3 space-y-3">
           {cart.map((line, index) => (
             <div key={line.variant.id} className="rounded border p-2">
@@ -130,10 +139,20 @@ export default function PosScreen() {
             </div>
           ))}
         </div>
-        <label className="mt-3 block text-sm">Bill discount<input value={billDiscount} onChange={(event) => setBillDiscount(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
+        <Field id="pos-bill-discount" label="Bill Discount (NPR)" description="A discount applied to the entire bill rather than an individual product." className="mt-3">
+          <input id="pos-bill-discount" type="number" min="0" value={billDiscount} onChange={(event) => setBillDiscount(event.target.value)} className={controlClass} />
+        </Field>
         <div className="mt-4 space-y-1 text-sm"><div className="flex justify-between"><span>Gross</span><b>{gross.toFixed(2)}</b></div><div className="flex justify-between"><span>Discount</span><b>{discount.toFixed(2)}</b></div><div className="flex justify-between"><span>Net</span><b>NPR {net.toFixed(2)}</b></div></div>
-        <select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)} className="mt-4 w-full rounded border px-3 py-2"><option value="cash">Cash</option><option value="bank">Bank</option><option value="digital">Digital</option></select>
-        <input value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)} placeholder={`Amount paid (blank = NPR ${net.toFixed(2)})`} className="mt-2 w-full rounded border px-3 py-2" />
+        <Field id="pos-payment-method" label="Payment Method" description="Choose how the customer is paying now." className="mt-4">
+          <select id="pos-payment-method" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)} className={controlClass}>
+            <option value="cash">Cash — Money received in cash.</option>
+            <option value="bank">Bank — Payment through a bank account.</option>
+            <option value="digital">Digital Wallet — Payment through a supported digital service.</option>
+          </select>
+        </Field>
+        <Field id="pos-paid" label="Customer Payment (NPR)" description="Amount received now. Any remaining balance is recorded as receivable." className="mt-2">
+          <input id="pos-paid" type="number" min="0" value={paidAmount} onChange={(event) => setPaidAmount(event.target.value)} placeholder={`Blank pays NPR ${net.toFixed(2)}; enter less for partial payment or credit`} className={controlClass} />
+        </Field>
         <button onClick={confirmSale} className="mt-4 w-full rounded bg-evergreen-800 px-4 py-2 text-white">Confirm sale</button>
         <button onClick={printReceipt} className="mt-2 w-full rounded border px-4 py-2">Print receipt</button>
       </aside>

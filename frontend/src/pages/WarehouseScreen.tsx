@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api, getCollection } from "../api";
 import { toast } from "../components/Toast";
+import { Field, controlClass } from "../components/Field";
 
 type Variant = { id: number; name: string; sku: string; current_stock: number; total_purchased: number; total_sold: number; total_returned: number; total_damaged: number; purchase_history: any[]; sales_history: any[]; supplier_history: any[]; cost_history: any[] };
 type Product = { id: number; name: string; category: string; current_stock: number; variants: Variant[] };
@@ -68,11 +69,21 @@ function OpeningStockForm({ onClose, onSaved }: { onClose: () => void; onSaved: 
   }
   return <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4"><form onSubmit={save} className="w-full max-w-md space-y-3 rounded-lg bg-white p-5">
     <h2 className="text-lg font-semibold">Opening stock</h2>
-    <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-full rounded border px-3 py-2" />
-    <input required value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Reference" className="w-full rounded border px-3 py-2" />
-    <select value={variant} onChange={(event) => setVariant(event.target.value)} className="w-full rounded border px-3 py-2"><option value="">Select variant</option>{variants.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.sku})</option>)}</select>
-    <input value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="Quantity" className="w-full rounded border px-3 py-2" />
-    <input value={unitCost} onChange={(event) => setUnitCost(event.target.value)} placeholder="Unit cost" className="w-full rounded border px-3 py-2" />
+    <Field id="opening-date" label="Opening Stock Date" required>
+      <input id="opening-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="opening-reference" label="Opening Stock Reference" required>
+      <input id="opening-reference" required value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Example: OS-2026-001" className={controlClass} />
+    </Field>
+    <Field id="opening-variant" label="Product Variant" required>
+      <select id="opening-variant" value={variant} onChange={(event) => setVariant(event.target.value)} className={controlClass}><option value="">Select variant</option>{variants.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.sku})</option>)}</select>
+    </Field>
+    <Field id="opening-quantity" label="Opening Stock Quantity" description="The quantity already available when introducing an existing product. This is not a new purchase." required>
+      <input id="opening-quantity" type="number" min="0" value={quantity} onChange={(event) => setQuantity(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="opening-cost" label="Opening Unit Cost (NPR)" required>
+      <input id="opening-cost" type="number" min="0" value={unitCost} onChange={(event) => setUnitCost(event.target.value)} className={controlClass} />
+    </Field>
     <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded border px-4 py-2">Cancel</button><button className="rounded bg-evergreen-800 px-4 py-2 text-white">Post</button></div>
   </form></div>;
 }

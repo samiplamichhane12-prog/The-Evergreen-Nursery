@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { api, getCollection } from "../api";
 import { SearchableDropdown } from "../components/SearchableDropdown";
 import { toast } from "../components/Toast";
+import { Field, controlClass } from "../components/Field";
 
 type Category = { id: number; name: string; description: string; is_active: boolean };
 type Variant = { id?: number; sku: string; name: string; plant_variety?: string; size?: string; color?: string; gradient_stops?: { value: string; position: number }[]; attributes?: Record<string, unknown>; is_active?: boolean };
@@ -93,7 +94,8 @@ export default function CatalogueScreen() {
         <div>
           <h2 className="font-medium">Categories</h2>
           <form onSubmit={createCategory} className="mt-3 flex gap-2">
-            <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="New category" className="flex-1 rounded border px-3 py-2" />
+            <label htmlFor="category-name" className="sr-only">Category Name</label>
+            <input id="category-name" value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="New category" className={`flex-1 ${controlClass}`} />
             <button className="rounded border px-3 py-2">Add</button>
           </form>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -238,16 +240,36 @@ function ProductForm({ categories, onClose, onSaved }: { categories: Category[];
       <form onSubmit={save} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
         <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">New product</h2><button type="button" onClick={onClose}>Close</button></div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
-          <label>Product name<input required value={name} onChange={(event) => setName(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label>Product SKU<input required value={sku} onChange={(event) => setSku(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label>Category<select value={category} onChange={(event) => setCategory(event.target.value)} className="mt-1 w-full rounded border px-3 py-2">{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-          <label>Image URL<input value={image} onChange={(event) => setImage(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label className="md:col-span-2">Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label>Variant SKU<input required value={variantSku} onChange={(event) => setVariantSku(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label>Variant name<input value={variantName} onChange={(event) => setVariantName(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label>Size / custom size<input value={size} onChange={(event) => setSize(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label>Plant variety<input value={plantVariety} onChange={(event) => setPlantVariety(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
-          <label className="md:col-span-2">Gradient stops (colour@position, comma separated)<input value={gradientStops} onChange={(event) => setGradientStops(event.target.value)} className="mt-1 w-full rounded border px-3 py-2" /></label>
+          <Field id="product-name" label="Product Name" required description="The main name customers and staff use to identify this product.">
+            <input id="product-name" required value={name} onChange={(event) => setName(event.target.value)} placeholder="Example: Pink Rose" className={controlClass} />
+          </Field>
+          <Field id="product-sku" label="Product SKU" required description="A unique catalogue reference for this product.">
+            <input id="product-sku" required value={sku} onChange={(event) => setSku(event.target.value)} placeholder="Example: ROSE-PINK" className={controlClass} />
+          </Field>
+          <Field id="product-category" label="Category" required>
+            <select id="product-category" value={category} onChange={(event) => setCategory(event.target.value)} className={controlClass}>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+          </Field>
+          <Field id="product-image" label="Image URL" description="Optional image address shown in the catalogue.">
+            <input id="product-image" value={image} onChange={(event) => setImage(event.target.value)} placeholder="https://" className={controlClass} />
+          </Field>
+          <Field id="product-description" label="Product Description" description="Useful details such as appearance, intended use or care." className="md:col-span-2">
+            <textarea id="product-description" value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Example: Indoor flowering plant with pink blooms." className={controlClass} />
+          </Field>
+          <Field id="variant-sku" label="Variant SKU" required description="A unique stock/SKU reference for this exact variant.">
+            <input id="variant-sku" required value={variantSku} onChange={(event) => setVariantSku(event.target.value)} placeholder="Example: ROSE-PINK-M" className={controlClass} />
+          </Field>
+          <Field id="variant-name" label="Variant Name">
+            <input id="variant-name" value={variantName} onChange={(event) => setVariantName(event.target.value)} placeholder="Example: Medium Pink" className={controlClass} />
+          </Field>
+          <Field id="variant-size" label="Product Size" description="Use Small, Medium, Large or enter a custom size.">
+            <input id="variant-size" value={size} onChange={(event) => setSize(event.target.value)} placeholder="Small, Medium, Large or custom" className={controlClass} />
+          </Field>
+          <Field id="plant-variety" label="Plant Variety">
+            <input id="plant-variety" value={plantVariety} onChange={(event) => setPlantVariety(event.target.value)} placeholder="Example: Hybrid tea" className={controlClass} />
+          </Field>
+          <Field id="gradient-stops" label="Gradient Colour Stops" description="Optional format: colour@position, separated by commas." className="md:col-span-2">
+            <input id="gradient-stops" value={gradientStops} onChange={(event) => setGradientStops(event.target.value)} placeholder="#16794b@0,#94a3b8@100" className={controlClass} />
+          </Field>
         </div>
         <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded border px-4 py-2">Cancel</button><button className="rounded bg-evergreen-800 px-4 py-2 text-white">Save product</button></div>
       </form>

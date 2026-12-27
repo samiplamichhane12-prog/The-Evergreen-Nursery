@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, getCollection } from "../api";
 import { toast } from "../components/Toast";
+import { Field, controlClass } from "../components/Field";
 
 export default function LossesReturnsScreen() {
   const [reasons, setReasons] = useState<any[]>([]);
@@ -59,11 +60,11 @@ function SimpleLossForm({ reasons, variants, onSaved }: { reasons: any[]; varian
     await onSaved(); toast.success("Stock loss posted.");
   }
   return <section className="rounded-lg border bg-white p-4"><h2 className="font-medium">Record stock loss</h2><div className="mt-3 grid gap-2 md:grid-cols-5">
-    <input value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Loss reference" className="rounded border px-3 py-2" />
-    <select value={variant} onChange={(event) => setVariant(event.target.value)} className="rounded border px-3 py-2"><option value="">Variant</option>{variants.map((item) => <option key={item.id} value={item.id}>{item.sku}</option>)}</select>
-    <select value={reason} onChange={(event) => setReason(event.target.value)} className="rounded border px-3 py-2"><option value="">Reason</option>{reasons.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-    <input value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="Quantity" className="rounded border px-3 py-2" />
-    <input value={cost} onChange={(event) => setCost(event.target.value)} placeholder="Cost" className="rounded border px-3 py-2" />
+    <Field id="loss-reference" label="Loss Reference" required><input id="loss-reference" value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Example: LOSS-2026-001" className={controlClass} /></Field>
+    <Field id="loss-variant" label="Product Variant" required><select id="loss-variant" value={variant} onChange={(event) => setVariant(event.target.value)} className={controlClass}><option value="">Select variant</option>{variants.map((item) => <option key={item.id} value={item.id}>{item.sku}</option>)}</select></Field>
+    <Field id="loss-reason" label="Loss Reason" required><select id="loss-reason" value={reason} onChange={(event) => setReason(event.target.value)} className={controlClass}><option value="">Select reason</option>{reasons.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
+    <Field id="loss-quantity" label="Stock Loss Quantity" required description="Number of units removed because of damage, death or another recorded loss."><input id="loss-quantity" type="number" min="0.001" value={quantity} onChange={(event) => setQuantity(event.target.value)} className={controlClass} /></Field>
+    <Field id="loss-cost" label="Loss Cost (NPR)" required description="Recorded cost of the removed stock."><input id="loss-cost" type="number" min="0" value={cost} onChange={(event) => setCost(event.target.value)} className={controlClass} /></Field>
   </div><button onClick={save} className="mt-3 rounded bg-evergreen-800 px-4 py-2 text-white">Post loss</button></section>;
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { api, getCollection } from "../api";
 import { toast } from "../components/Toast";
+import { Field, controlClass } from "../components/Field";
 
 type Supplier = { id: number; name: string; contact_name: string; phone: string; email: string; address: string; notes: string };
 type Variant = { id: number; sku: string; name: string };
@@ -69,12 +70,24 @@ function SupplierForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     await onSaved(); toast.success("Supplier created."); onClose();
   }
   return <Modal title="New supplier" onClose={onClose}><form onSubmit={save} className="grid gap-3">
-    <input required value={name} onChange={(event) => setName(event.target.value)} placeholder="Name" className="rounded border px-3 py-2" />
-    <input value={contactName} onChange={(event) => setContactName(event.target.value)} placeholder="Contact person" className="rounded border px-3 py-2" />
-    <input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone" className="rounded border px-3 py-2" />
-    <input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Email" className="rounded border px-3 py-2" />
-    <textarea value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Address" className="rounded border px-3 py-2" />
-    <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Notes" className="rounded border px-3 py-2" />
+    <Field id="supplier-name" label="Supplier Name" required description="The business or person the nursery purchases from.">
+      <input id="supplier-name" required value={name} onChange={(event) => setName(event.target.value)} placeholder="Example: Green House Supply" className={controlClass} />
+    </Field>
+    <Field id="supplier-contact" label="Contact Person" description="The primary person to call or contact.">
+      <input id="supplier-contact" value={contactName} onChange={(event) => setContactName(event.target.value)} placeholder="Enter contact person" className={controlClass} />
+    </Field>
+    <Field id="supplier-phone" label="Phone">
+      <input id="supplier-phone" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Example: 98XXXXXXXX" className={controlClass} />
+    </Field>
+    <Field id="supplier-email" label="Email">
+      <input id="supplier-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="supplier@example.com" className={controlClass} />
+    </Field>
+    <Field id="supplier-address" label="Supplier Address" description="Enter the supplier's street, city and contact location.">
+      <textarea id="supplier-address" value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Enter address" className={controlClass} />
+    </Field>
+    <Field id="supplier-notes" label="Supplier Notes">
+      <textarea id="supplier-notes" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Enter any useful purchasing notes" className={controlClass} />
+    </Field>
     <Actions onClose={onClose} />
   </form></Modal>;
 }
@@ -101,17 +114,39 @@ function PurchaseForm({ suppliers, variants, onClose, onSaved }: { suppliers: Su
     await onSaved(); toast.success("Purchase bill created."); onClose();
   }
   return <Modal title="New purchase bill" onClose={onClose}><form onSubmit={save} className="grid gap-3 md:grid-cols-2">
-    <input required value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Unique bill number" className="rounded border px-3 py-2" />
-    <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="rounded border px-3 py-2" />
-    <select value={supplier} onChange={(event) => setSupplier(event.target.value)} className="rounded border px-3 py-2">{suppliers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
-    <select value={variant} onChange={(event) => setVariant(event.target.value)} className="rounded border px-3 py-2">{variants.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.sku})</option>)}</select>
-    <input value={quantity} onChange={(event) => setQuantity(event.target.value)} placeholder="Quantity" className="rounded border px-3 py-2" />
-    <input value={unitCost} onChange={(event) => setUnitCost(event.target.value)} placeholder="Unit cost" className="rounded border px-3 py-2" />
-    <input value={expenses} onChange={(event) => setExpenses(event.target.value)} placeholder="Additional expenses" className="rounded border px-3 py-2" />
-    <input value={labour} onChange={(event) => setLabour(event.target.value)} placeholder="Allocated labour" className="rounded border px-3 py-2" />
-    <input value={transport} onChange={(event) => setTransport(event.target.value)} placeholder="Transportation" className="rounded border px-3 py-2" />
-    <input value={discount} onChange={(event) => setDiscount(event.target.value)} placeholder="Discount" className="rounded border px-3 py-2" />
-    <input value={paid} onChange={(event) => setPaid(event.target.value)} placeholder="Amount paid" className="rounded border px-3 py-2" />
+    <Field id="purchase-number" label="Purchase Bill Number" required description="A unique reference for this supplier bill.">
+      <input id="purchase-number" required value={number} onChange={(event) => setNumber(event.target.value)} placeholder="Example: PO-2026-001" className={controlClass} />
+    </Field>
+    <Field id="purchase-date" label="Purchase Date" required>
+      <input id="purchase-date" type="date" value={date} onChange={(event) => setDate(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="purchase-supplier" label="Supplier" required>
+      <select id="purchase-supplier" value={supplier} onChange={(event) => setSupplier(event.target.value)} className={controlClass}>{suppliers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+    </Field>
+    <Field id="purchase-variant" label="Product Variant" required description="Choose the exact size, type or SKU being purchased.">
+      <select id="purchase-variant" value={variant} onChange={(event) => setVariant(event.target.value)} className={controlClass}>{variants.map((item) => <option key={item.id} value={item.id}>{item.name} ({item.sku})</option>)}</select>
+    </Field>
+    <Field id="purchase-quantity" label="Quantity Purchased" required description="Enter the number of units purchased.">
+      <input id="purchase-quantity" type="number" min="0.001" value={quantity} onChange={(event) => setQuantity(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="purchase-rate" label="Purchase Rate (NPR)" required description="The amount paid to the supplier for one unit before attributable costs and discount.">
+      <input id="purchase-rate" type="number" min="0" value={unitCost} onChange={(event) => setUnitCost(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="purchase-expenses" label="Additional Expenses (NPR)" description="Direct purchase costs allocated to inventory, excluding normal operating expenses.">
+      <input id="purchase-expenses" type="number" min="0" value={expenses} onChange={(event) => setExpenses(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="purchase-labour" label="Allocated Labour (NPR)" description="Direct labour attributable to receiving or preparing this purchase.">
+      <input id="purchase-labour" type="number" min="0" value={labour} onChange={(event) => setLabour(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="purchase-transport" label="Transportation (NPR)" description="Direct transport cost attributable to bringing this purchase into inventory.">
+      <input id="purchase-transport" type="number" min="0" value={transport} onChange={(event) => setTransport(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="purchase-discount" label="Bill Discount (NPR)">
+      <input id="purchase-discount" type="number" min="0" value={discount} onChange={(event) => setDiscount(event.target.value)} className={controlClass} />
+    </Field>
+    <Field id="purchase-paid" label="Supplier Payment (NPR)" description="Amount actually paid now. The remaining bill is recorded as supplier payable.">
+      <input id="purchase-paid" type="number" min="0" value={paid} onChange={(event) => setPaid(event.target.value)} className={controlClass} />
+    </Field>
     <Actions onClose={onClose} />
   </form></Modal>;
 }

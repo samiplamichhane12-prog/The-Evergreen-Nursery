@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, getCollection } from "../api";
 import { toast } from "../components/Toast";
+import { Field, controlClass } from "../components/Field";
 
 export default function UserManagementScreen() {
   const [users, setUsers] = useState<any[]>([]);
@@ -25,9 +26,9 @@ export default function UserManagementScreen() {
     <section className="rounded-lg border bg-white p-4">
       <h2 className="font-medium">Create user</h2>
       <div className="mt-3 grid gap-2 md:grid-cols-4">
-        <input value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Username" className="rounded border px-3 py-2" />
-        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" className="rounded border px-3 py-2" />
-        <select value={role} onChange={(event) => setRole(event.target.value)} className="rounded border px-3 py-2"><option value="">Role</option>{roles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select>
+        <Field id="user-username" label="Username" required><input id="user-username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="Enter login username" className={controlClass} /></Field>
+        <Field id="user-password" label="Initial Password" required description="The user should change this after first login."><input id="user-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter initial password" className={controlClass} /></Field>
+        <Field id="user-role" label="Role" description="Controls the modules and actions available to this user."><select id="user-role" value={role} onChange={(event) => setRole(event.target.value)} className={controlClass}><option value="">Select role</option>{roles.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
         <button onClick={createUser} className="rounded bg-evergreen-800 px-3 text-white">Create</button>
       </div>
     </section>

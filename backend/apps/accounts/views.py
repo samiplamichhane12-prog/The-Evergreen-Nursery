@@ -70,6 +70,11 @@ class BusinessSettingsViewSet(viewsets.ModelViewSet):
     serializer_class = BusinessSettingsSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def get_permissions(self):
+        if self.request.method in ("GET", "HEAD", "OPTIONS"):
+            return [permissions.IsAuthenticated()]
+        return [permissions.IsAdminUser()]
+
 
 class UserManagementViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all()
